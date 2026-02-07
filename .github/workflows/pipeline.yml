@@ -1,0 +1,60 @@
+name: MLOps Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  mlops-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout latest code from GitHub
+      - name: Checkout Repository
+      - uses: actions/checkout@v3
+
+      # Step 2: Set up Python
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.9"
+
+      # Step 3: Install dependencies
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install datasets huggingface-hub mlflow scikit-learn pandas joblib
+
+      # Step 4: Load dataset from Hugging Face
+      - name: Load Dataset from Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - << 'EOF'
+          from datasets import load_dataset
+          dataset = load_dataset("john-jdoss/jdoss-wellness-tourism")
+          print(dataset)
+          EOF
+
+      # Step 5: Data Preprocessing
+      - name: Data Preprocessing
+        run: |
+          python src/preprocessing.py
+
+      # Step 6: Train Model
+      - name: Train Model
+        run: |
+          python src/train_model.py
+
+      # Step 7: Evaluate Model
+      - name: Evaluate Model
+        run: |
+          python src/evaluate_model.py
+
+      # Step 8: Push Best Model to Hugging Face Model Hub
+      - name: Upload Model to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python src/push_model_to_hf.py
